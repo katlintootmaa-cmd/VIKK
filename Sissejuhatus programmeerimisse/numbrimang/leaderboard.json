@@ -10,5 +10,13 @@
     "bestScore": -2,
     "gamesPlayed": 4,
     "lastPlayed": "2026-11-02T12:00:00.000Z"
+  },
+  {
+    "name": "Kätlin",
+    "max": 10,
+    "bestScore": -3,
+    "gamesPlayed": 2,
+    "lastPlayed": "2026-11-29T16:16:33.864Z",
+    "bestGuesses": 3
   }
 ]
