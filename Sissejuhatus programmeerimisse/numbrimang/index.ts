@@ -15,7 +15,8 @@ const lockPath = new URL("./leaderboard.lock", import.meta.url);
 type Player = {
   name: string;
   max?: number;
-  bestScore: number;
+  bestGuesses?: number;
+  bestScore?: number;
   gamesPlayed: number;
   lastPlayed: string;
 };
@@ -36,7 +37,8 @@ function isPlayer(row: unknown): row is Player {
   const player = row as Partial<Player>;
   return typeof player.name === "string" && player.name.trim().length > 0
     && (player.max === undefined || (Number.isInteger(player.max) && player.max >= MIN_MAX && player.max <= MAX_LIMIT))
-    && typeof player.bestScore === "number" && Number.isInteger(player.bestScore) && player.bestScore <= 0
+    && (player.bestGuesses === undefined || (Number.isInteger(player.bestGuesses) && player.bestGuesses > 0))
+    && (player.bestScore === undefined || (Number.isInteger(player.bestScore) && player.bestScore <= 0))
     && typeof player.gamesPlayed === "number" && Number.isInteger(player.gamesPlayed) && player.gamesPlayed > 0
     && typeof player.lastPlayed === "string" && Number.isFinite(Date.parse(player.lastPlayed));
 }
@@ -44,7 +46,14 @@ function isPlayer(row: unknown): row is Player {
 async function loadScores(): Promise<Player[]> {
   try {
     const data: unknown = JSON.parse(await readFile(scoresPath, "utf8"));
-    return Array.isArray(data) ? data.filter(isPlayer) : [];
+    const scores = Array.isArray(data) ? data.filter(isPlayer) : [];
+    for (const player of scores) {
+      // A legacy score of zero proves a first-guess win. Negative scores also included abandoned rounds.
+      if (player.max !== undefined && player.bestScore === 0 && player.bestGuesses === undefined) {
+        player.bestGuesses = 1;
+      }
+    }
+    return scores;
   } catch {
     return [];
   }
@@ -86,19 +95,20 @@ async function lockScores() {
   }
 }
 
-async function recordScore(name: string, max: number, score: number) {
+async function recordRound(name: string, max: number, winningGuesses: number | undefined) {
   const lock = await lockScores();
   try {
     const scores = await loadScores();
     let player = findPlayer(scores, name, max);
     const lastPlayed = new Date().toISOString();
-    if (player) {
-      player.bestScore = Math.max(player.bestScore, score);
-      player.gamesPlayed++;
-      player.lastPlayed = lastPlayed;
-    } else {
-      player = { name, max, bestScore: score, gamesPlayed: 1, lastPlayed };
+    if (!player) {
+      player = { name, max, gamesPlayed: 0, lastPlayed };
       scores.push(player);
+    }
+    player.gamesPlayed++;
+    player.lastPlayed = lastPlayed;
+    if (winningGuesses !== undefined && (player.bestGuesses === undefined || winningGuesses < player.bestGuesses)) {
+      player.bestGuesses = winningGuesses;
     }
     await saveScores(scores);
     return { scores, player };
@@ -110,28 +120,30 @@ async function recordScore(name: string, max: number, score: number) {
 
 function showScores(scores: Player[], max: number, currentPlayer: Player | undefined): void {
   console.log(style.title(`\nLeaderboard (${MIN}–${max})`));
-  const rangeScores = scores.filter((player) => player.max === max);
+  const rangeScores = scores.filter(
+    (player): player is Player & { bestGuesses: number } => player.max === max && player.bestGuesses !== undefined,
+  );
   if (rangeScores.length === 0) {
     console.log(style.muted("No scores yet."));
     return;
   }
 
-  rangeScores.sort((a, b) => b.bestScore - a.bestScore || a.name.localeCompare(b.name, "en"));
+  rangeScores.sort((a, b) => a.bestGuesses - b.bestGuesses || a.name.localeCompare(b.name, "en"));
   const separator = style.muted("-".repeat(WIDTH));
-  const printRow = (player: Player, index: number) => {
+  const printRow = (player: (typeof rangeScores)[number], index: number) => {
     const rank = `${index + 1}.`.padStart(5);
     const name = player.name.slice(0, 26).padEnd(26);
-    const score = String(player.bestScore).padStart(7);
+    const guesses = String(player.bestGuesses).padStart(7);
     const games = String(player.gamesPlayed).padStart(7);
-    console.log(`${rank}  ${name}  ${score}  ${games}${player === currentPlayer ? " *" : ""}`);
+    console.log(`${rank}  ${name}  ${guesses}  ${games}${player === currentPlayer ? " *" : ""}`);
   };
 
-  console.log(" Rank  Player                       Score    Games");
+  console.log(" Rank  Player                     Guesses    Games");
   rangeScores.slice(0, TOP_N).forEach(printRow);
-  const currentRank = currentPlayer ? rangeScores.indexOf(currentPlayer) : -1;
-  if (currentPlayer && currentRank >= TOP_N) {
+  const currentRank = rangeScores.findIndex((player) => player === currentPlayer);
+  if (currentRank >= TOP_N) {
     console.log(separator);
-    printRow(currentPlayer, currentRank);
+    printRow(rangeScores[currentRank], currentRank);
   }
 }
 
@@ -180,7 +192,6 @@ async function playRound(name: string, max: number): Promise<boolean> {
   console.log(`Guess a number from ${MIN} to ${max}. Type q to quit.`);
   const secret = Math.floor(Math.random() * (max - MIN + 1)) + MIN;
   let guesses = 0;
-  let wrongGuesses = 0;
   let won = false;
   let possibleMin = MIN;
   let possibleMax = max;
@@ -205,7 +216,6 @@ async function playRound(name: string, max: number): Promise<boolean> {
       break;
     }
 
-    wrongGuesses++;
     if (guess < secret) {
       possibleMin = Math.max(possibleMin, guess + 1);
       console.log("Higher");
@@ -216,12 +226,10 @@ async function playRound(name: string, max: number): Promise<boolean> {
     console.log(`Possible range: ${possibleMin}–${possibleMax}`);
   }
 
+  console.log(`Guesses: ${guesses}`);
   if (guesses > 0) {
-    const score = 0 - wrongGuesses;
-    console.log(`Your score: ${score}`);
-
     try {
-      ({ scores, player } = await recordScore(name, max, score));
+      ({ scores, player } = await recordRound(name, max, won ? guesses : undefined));
     } catch {
       console.log(style.muted("Could not save the leaderboard."));
     }

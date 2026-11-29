@@ -2,11 +2,11 @@
 
 ## Project
 
-Guess the Number is a TypeScript terminal game that runs with Bun. The computer picks a secret number from 1 to the player's chosen maximum, which defaults to 10. After each incorrect guess, the game prints `Higher` or `Lower`. The score is the negative number of wrong guesses. A first-guess win scores 0.
+Guess the Number is a TypeScript terminal game that runs with Bun. The computer picks a secret number from 1 to the player's chosen maximum, which defaults to 10. After each incorrect guess, the game prints `Higher` or `Lower`. The result counts valid guesses, including the correct one. A first-guess win has a result of 1.
 
 - `index.ts` contains the whole game, including terminal styling, leaderboard storage, input, and the game loop.
 - `package.json` defines the ES module and the `start` script.
-- `leaderboard.json` stores `{ name, bestScore, gamesPlayed, lastPlayed }` rows and begins with sample data. Playing can update it.
+- `leaderboard.json` stores `{ name, max, bestGuesses, gamesPlayed, lastPlayed }` rows. `bestGuesses` records the fewest guesses in a win and is optional. Legacy rows can still contain `bestScore` or lack `max`. Playing can update the file.
 - `README.md` explains how to run and play the game.
 
 ## Commands and code conventions
@@ -19,9 +19,9 @@ Guess the Number is a TypeScript terminal game that runs with Bun. The computer 
 
 ## Behavior to preserve
 
-- Higher scores rank first. Ties sort by name.
+- Within the same range, fewer guesses rank first. Ties sort by name.
 - Match player names case-insensitively for greetings and score updates.
-- Record games with at least one valid guess, including games ended early.
+- Record games with at least one valid guess, including games ended early. Only wins update the leaderboard result.
 - Show the first 10 ranks and, if needed, the current player's row below a separator.
 - Buffer input so that pasted and piped lines survive between prompts.
 - Start with an empty leaderboard when the file is missing or unreadable.
