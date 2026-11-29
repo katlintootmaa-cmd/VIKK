@@ -6,6 +6,7 @@ const MIN = 1;
 const DEFAULT_MAX = 10;
 const MIN_MAX = 2;
 const MAX_LIMIT = 1000;
+const QUICK_MAXIMUMS = [DEFAULT_MAX, 100, MAX_LIMIT];
 const TOP_N = 10;
 const WIDTH = 56;
 const scoresPath = new URL("./leaderboard.json", import.meta.url);
@@ -13,6 +14,7 @@ const lockPath = new URL("./leaderboard.lock", import.meta.url);
 
 type Player = {
   name: string;
+  max?: number;
   bestScore: number;
   gamesPlayed: number;
   lastPlayed: string;
@@ -33,6 +35,7 @@ function isPlayer(row: unknown): row is Player {
   if (typeof row !== "object" || row === null) return false;
   const player = row as Partial<Player>;
   return typeof player.name === "string" && player.name.trim().length > 0
+    && (player.max === undefined || (Number.isInteger(player.max) && player.max >= MIN_MAX && player.max <= MAX_LIMIT))
     && typeof player.bestScore === "number" && Number.isInteger(player.bestScore) && player.bestScore <= 0
     && typeof player.gamesPlayed === "number" && Number.isInteger(player.gamesPlayed) && player.gamesPlayed > 0
     && typeof player.lastPlayed === "string" && Number.isFinite(Date.parse(player.lastPlayed));
@@ -47,8 +50,9 @@ async function loadScores(): Promise<Player[]> {
   }
 }
 
-function findPlayer(scores: Player[], name: string): Player | undefined {
-  return scores.find((player) => player.name.toLowerCase() === name.toLowerCase());
+function findPlayer(scores: Player[], name: string, max?: number): Player | undefined {
+  return scores.find((player) => player.name.toLowerCase() === name.toLowerCase()
+    && (max === undefined || max === player.max));
 }
 
 async function saveScores(scores: Player[]): Promise<void> {
@@ -82,18 +86,18 @@ async function lockScores() {
   }
 }
 
-async function recordScore(name: string, score: number) {
+async function recordScore(name: string, max: number, score: number) {
   const lock = await lockScores();
   try {
     const scores = await loadScores();
-    let player = findPlayer(scores, name);
+    let player = findPlayer(scores, name, max);
     const lastPlayed = new Date().toISOString();
     if (player) {
       player.bestScore = Math.max(player.bestScore, score);
       player.gamesPlayed++;
       player.lastPlayed = lastPlayed;
     } else {
-      player = { name, bestScore: score, gamesPlayed: 1, lastPlayed };
+      player = { name, max, bestScore: score, gamesPlayed: 1, lastPlayed };
       scores.push(player);
     }
     await saveScores(scores);
@@ -104,14 +108,15 @@ async function recordScore(name: string, score: number) {
   }
 }
 
-function showScores(scores: Player[], currentPlayer: Player | undefined): void {
-  console.log(style.title("\nLeaderboard"));
-  if (scores.length === 0) {
+function showScores(scores: Player[], max: number, currentPlayer: Player | undefined): void {
+  console.log(style.title(`\nLeaderboard (${MIN}–${max})`));
+  const rangeScores = scores.filter((player) => player.max === max);
+  if (rangeScores.length === 0) {
     console.log(style.muted("No scores yet."));
     return;
   }
 
-  scores.sort((a, b) => b.bestScore - a.bestScore || a.name.localeCompare(b.name, "en"));
+  rangeScores.sort((a, b) => b.bestScore - a.bestScore || a.name.localeCompare(b.name, "en"));
   const separator = style.muted("-".repeat(WIDTH));
   const printRow = (player: Player, index: number) => {
     const rank = `${index + 1}.`.padStart(5);
@@ -122,8 +127,8 @@ function showScores(scores: Player[], currentPlayer: Player | undefined): void {
   };
 
   console.log(" Rank  Player                       Score    Games");
-  scores.slice(0, TOP_N).forEach(printRow);
-  const currentRank = currentPlayer ? scores.indexOf(currentPlayer) : -1;
+  rangeScores.slice(0, TOP_N).forEach(printRow);
+  const currentRank = currentPlayer ? rangeScores.indexOf(currentPlayer) : -1;
   if (currentPlayer && currentRank >= TOP_N) {
     console.log(separator);
     printRow(currentPlayer, currentRank);
@@ -155,6 +160,7 @@ function isQuit(value: string): boolean {
 // ---------- Game loop ----------
 
 async function readMaximum(defaultMax: number): Promise<number | undefined> {
+  console.log(`Quick picks: ${QUICK_MAXIMUMS.join(", ")}.`);
   while (true) {
     const answer = await readLine(`Maximum number (${MIN_MAX}–${MAX_LIMIT}, Enter for ${defaultMax}, q to quit): `);
     if (answer === undefined || isQuit(answer)) return;
@@ -170,7 +176,7 @@ async function readMaximum(defaultMax: number): Promise<number | undefined> {
 
 async function playRound(name: string, max: number): Promise<boolean> {
   let scores = await loadScores();
-  let player = findPlayer(scores, name);
+  let player = findPlayer(scores, name, max);
   console.log(`Guess a number from ${MIN} to ${max}. Type q to quit.`);
   const secret = Math.floor(Math.random() * (max - MIN + 1)) + MIN;
   let guesses = 0;
@@ -206,13 +212,13 @@ async function playRound(name: string, max: number): Promise<boolean> {
     console.log(`Your score: ${score}`);
 
     try {
-      ({ scores, player } = await recordScore(name, score));
+      ({ scores, player } = await recordScore(name, max, score));
     } catch {
       console.log(style.muted("Could not save the leaderboard."));
     }
   }
 
-  showScores(scores, player);
+  showScores(scores, max, player);
   return won;
 }
 
