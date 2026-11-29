@@ -4,6 +4,8 @@ Buniga terminalis töötav TypeScripti mäng. Sisesta oma nimi ja vali maksimumi
 
 Iga vale pakkumine vähendab skoori ühe võrra. Esimesel katsel arvates on skoor 0, mis on parim võimalik tulemus. Vigased sisestused skoori ei mõjuta. Mäng läheb arvesse pärast esimest kehtivat pakkumist ka siis, kui lahkud enne õige numbri leidmist.
 
+Pärast võitu alustab Enter sama nime ja maksimumiga uut vooru. Maksimumi muutmiseks sisesta `c`. Seejärel jätab Enter senise maksimumi. Mängu lõpetamiseks sisesta `q` või `quit`.
+
 Edetabel kuvab kümme parimat mängijat. Kui sinu koht jääb esikümnest välja, kuvatakse see eraldusjoone all. `leaderboard.json` sisaldab alguses näidisandmeid ning salvestab iga mängija parima skoori, mängude arvu ja viimase mängu aja. Nime suurtähed ja väiketähed kuuluvad samale mängijale. Varasem eestikeelne versioon salvestas punktid faili `edetabel.json` teisel skaalal.
 
 Käivita hoidla juurkaustast PowerShellis järgmiste käskudega.
@@ -20,4 +22,4 @@ Samas kaustas töötab ka `bun run index.ts`.
 1. Käivita `bun start`, sisesta nimi ja proovi maksimumiks `1`. Mäng küsib maksimumi uuesti.
 2. Vali maksimumiks `20`. Mäng kuvab vahemiku 1–20 ning lükkab pakkumise `21` tagasi.
 3. Paku `10` ja järgi vihjet kuni õige vastuseni. Näita tulemust ja edetabelit.
-4. Käivita uus voor ning vajuta maksimumi küsimuse juures Enterit, et näidata vaikimisi vahemikku 1–10.
+4. Vajuta Enterit, et alustada uut vooru samas vahemikus. Pärast järgmist võitu sisesta `c` ja vali maksimumiks 10.

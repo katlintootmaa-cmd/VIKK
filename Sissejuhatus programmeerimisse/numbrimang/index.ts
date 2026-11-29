@@ -154,34 +154,28 @@ function isQuit(value: string): boolean {
 
 // ---------- Game loop ----------
 
-async function play(): Promise<void> {
-  console.log(style.title("Guess the Number"));
-  let name = await readLine("What is your name? ");
-  while (name === "") name = await readLine("Please enter your name: ");
-  if (name === undefined) return;
-
-  let scores = await loadScores();
-  const returningPlayer = findPlayer(scores, name);
-  console.log(returningPlayer ? `Welcome back, ${returningPlayer.name}!` : `Welcome, ${name}!`);
-
-  let max = DEFAULT_MAX;
+async function readMaximum(defaultMax: number): Promise<number | undefined> {
   while (true) {
-    const answer = await readLine(`Maximum number (${MIN_MAX}–${MAX_LIMIT}, Enter for ${DEFAULT_MAX}, q to quit): `);
+    const answer = await readLine(`Maximum number (${MIN_MAX}–${MAX_LIMIT}, Enter for ${defaultMax}, q to quit): `);
     if (answer === undefined || isQuit(answer)) return;
-    if (answer === "") break;
+    if (answer === "") return defaultMax;
 
     const chosenMax = Number(answer);
     if (/^\d+$/.test(answer) && chosenMax >= MIN_MAX && chosenMax <= MAX_LIMIT) {
-      max = chosenMax;
-      break;
+      return chosenMax;
     }
     console.log(`Enter a whole number from ${MIN_MAX} to ${MAX_LIMIT}.`);
   }
+}
 
+async function playRound(name: string, max: number): Promise<boolean> {
+  let scores = await loadScores();
+  let player = findPlayer(scores, name);
   console.log(`Guess a number from ${MIN} to ${max}. Type q to quit.`);
   const secret = Math.floor(Math.random() * (max - MIN + 1)) + MIN;
   let guesses = 0;
   let wrongGuesses = 0;
+  let won = false;
 
   while (true) {
     const answer = await readLine("Your guess: ");
@@ -198,6 +192,7 @@ async function play(): Promise<void> {
 
     guesses++;
     if (guess === secret) {
+      won = true;
       console.log(style.success(`Correct! The number was ${secret}.`));
       break;
     }
@@ -206,7 +201,6 @@ async function play(): Promise<void> {
     console.log(guess < secret ? "Higher" : "Lower");
   }
 
-  let player = returningPlayer;
   if (guesses > 0) {
     const score = 0 - wrongGuesses;
     console.log(`Your score: ${score}`);
@@ -219,6 +213,27 @@ async function play(): Promise<void> {
   }
 
   showScores(scores, player);
+  return won;
+}
+
+async function play(): Promise<void> {
+  console.log(style.title("Guess the Number"));
+  let name = await readLine("What is your name? ");
+  while (name === "") name = await readLine("Please enter your name: ");
+  if (name === undefined) return;
+
+  const returningPlayer = findPlayer(await loadScores(), name);
+  console.log(returningPlayer ? `Welcome back, ${returningPlayer.name}!` : `Welcome, ${name}!`);
+
+  let max = await readMaximum(DEFAULT_MAX);
+  while (max !== undefined && await playRound(name, max)) {
+    let answer = await readLine("Enter to play again, c to change the maximum, q to quit: ");
+    while (answer && !isQuit(answer) && answer.toLowerCase() !== "c") {
+      answer = await readLine("Press Enter, or type c or q: ");
+    }
+    if (answer === undefined || isQuit(answer)) return;
+    if (answer.toLowerCase() === "c") max = await readMaximum(max);
+  }
 }
 
 try {
