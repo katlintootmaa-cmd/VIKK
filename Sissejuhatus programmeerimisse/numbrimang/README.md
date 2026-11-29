@@ -1,6 +1,6 @@
 # Guess the Number
 
-Buniga terminalis töötav TypeScripti mäng. Arvuti valib ühe juhusliku täisarvu vahemikus 1–10. Sisesta oma nimi ja paku numbreid. `Higher` tähendab, et õige number on suurem, ning `Lower`, et see on väiksem. Väljumiseks sisesta `q` või `quit`.
+Buniga terminalis töötav TypeScripti mäng. Sisesta oma nimi ja vali maksimumiks täisarv 2–1000. Enter jätab maksimumiks 10. Arvuti valib juhusliku täisarvu ühest valitud maksimumini. `Higher` tähendab, et õige number on suurem, ning `Lower`, et see on väiksem. Maksimumi valimisel või pakkumise ajal saad väljuda käsuga `q` või `quit`.
 
 Iga vale pakkumine vähendab skoori ühe võrra. Esimesel katsel arvates on skoor 0, mis on parim võimalik tulemus. Vigased sisestused skoori ei mõjuta. Mäng läheb arvesse pärast esimest kehtivat pakkumist ka siis, kui lahkud enne õige numbri leidmist.
 
@@ -14,3 +14,10 @@ bun start
 ```
 
 Samas kaustas töötab ka `bun run index.ts`.
+
+## Esitluse näidisvoor
+
+1. Käivita `bun start`, sisesta nimi ja proovi maksimumiks `1`. Mäng küsib maksimumi uuesti.
+2. Vali maksimumiks `20`. Mäng kuvab vahemiku 1–20 ning lükkab pakkumise `21` tagasi.
+3. Paku `10` ja järgi vihjet kuni õige vastuseni. Näita tulemust ja edetabelit.
+4. Käivita uus voor ning vajuta maksimumi küsimuse juures Enterit, et näidata vaikimisi vahemikku 1–10.

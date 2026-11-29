@@ -3,7 +3,9 @@ import { open, readFile, rename, rm } from "node:fs/promises";
 import { createInterface } from "node:readline";
 
 const MIN = 1;
-const MAX = 10;
+const DEFAULT_MAX = 10;
+const MIN_MAX = 2;
+const MAX_LIMIT = 1000;
 const TOP_N = 10;
 const WIDTH = 56;
 const scoresPath = new URL("./leaderboard.json", import.meta.url);
@@ -161,9 +163,23 @@ async function play(): Promise<void> {
   let scores = await loadScores();
   const returningPlayer = findPlayer(scores, name);
   console.log(returningPlayer ? `Welcome back, ${returningPlayer.name}!` : `Welcome, ${name}!`);
-  console.log(`Guess a number from ${MIN} to ${MAX}. Type q to quit.`);
 
-  const secret = Math.floor(Math.random() * (MAX - MIN + 1)) + MIN;
+  let max = DEFAULT_MAX;
+  while (true) {
+    const answer = await readLine(`Maximum number (${MIN_MAX}–${MAX_LIMIT}, Enter for ${DEFAULT_MAX}, q to quit): `);
+    if (answer === undefined || isQuit(answer)) return;
+    if (answer === "") break;
+
+    const chosenMax = Number(answer);
+    if (/^\d+$/.test(answer) && chosenMax >= MIN_MAX && chosenMax <= MAX_LIMIT) {
+      max = chosenMax;
+      break;
+    }
+    console.log(`Enter a whole number from ${MIN_MAX} to ${MAX_LIMIT}.`);
+  }
+
+  console.log(`Guess a number from ${MIN} to ${max}. Type q to quit.`);
+  const secret = Math.floor(Math.random() * (max - MIN + 1)) + MIN;
   let guesses = 0;
   let wrongGuesses = 0;
 
@@ -175,8 +191,8 @@ async function play(): Promise<void> {
     }
 
     const guess = Number(answer);
-    if (!/^\d+$/.test(answer) || !Number.isInteger(guess) || guess < MIN || guess > MAX) {
-      console.log(`Enter a whole number from ${MIN} to ${MAX}.`);
+    if (!/^\d+$/.test(answer) || guess < MIN || guess > max) {
+      console.log(`Enter a whole number from ${MIN} to ${max}.`);
       continue;
     }
 
