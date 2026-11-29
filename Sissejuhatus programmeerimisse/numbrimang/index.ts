@@ -182,6 +182,8 @@ async function playRound(name: string, max: number): Promise<boolean> {
   let guesses = 0;
   let wrongGuesses = 0;
   let won = false;
+  let possibleMin = MIN;
+  let possibleMax = max;
 
   while (true) {
     const answer = await readLine("Your guess: ");
@@ -204,7 +206,14 @@ async function playRound(name: string, max: number): Promise<boolean> {
     }
 
     wrongGuesses++;
-    console.log(guess < secret ? "Higher" : "Lower");
+    if (guess < secret) {
+      possibleMin = Math.max(possibleMin, guess + 1);
+      console.log("Higher");
+    } else {
+      possibleMax = Math.min(possibleMax, guess - 1);
+      console.log("Lower");
+    }
+    console.log(`Possible range: ${possibleMin}–${possibleMax}`);
   }
 
   if (guesses > 0) {

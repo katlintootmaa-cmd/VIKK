@@ -4,6 +4,8 @@ Buniga terminalis töötav TypeScripti mäng. Sisesta oma nimi ja vali maksimumi
 
 Iga vale pakkumine vähendab skoori ühe võrra. Esimesel katsel arvates on skoor 0, mis on parim võimalik tulemus. Vigased sisestused skoori ei mõjuta. Mäng läheb arvesse pärast esimest kehtivat pakkumist ka siis, kui lahkud enne õige numbri leidmist.
 
+Pärast valet pakkumist kuvab mäng ka allesjäänud vahemiku. Näiteks kui 50 järel tuleb `Higher` ja 75 järel `Lower`, kuvatakse `Possible range: 51–74`.
+
 Pärast võitu alustab Enter sama nime ja maksimumiga uut vooru. Maksimumi muutmiseks sisesta `c`. Seejärel jätab Enter senise maksimumi. Mängu lõpetamiseks sisesta `q` või `quit`.
 
 Edetabel kuvab sama maksimumiga voorude kümme parimat mängijat. Kui sinu koht jääb esikümnest välja, kuvatakse see eraldusjoone all. `leaderboard.json` salvestab sinu parima skoori, mängude arvu ja viimase mängu aja iga maksimumi kohta eraldi. Nime suurtähed ja väiketähed kuuluvad samale mängijale. Varasemad kirjed, sealhulgas maksimumita näidisandmed, säilivad failis. Edetabelisse pääsevad kindla maksimumiga salvestatud tulemused.
